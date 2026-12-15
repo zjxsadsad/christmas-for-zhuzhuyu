@@ -15,14 +15,18 @@
 <meta property="og:description" content="小猫抱着四叶草，送来四个圣诞祝福。">
 <link rel="icon" href="kitty.webp">
 <link rel="stylesheet" href="snow.css">
+<link rel="stylesheet" href="story.css">
+<link rel="stylesheet" href="snowdraw.css">
+<link rel="stylesheet" href="globe.css">
+<link rel="stylesheet" href="memories.css">
 </head>
-<body>
+<body class="opening">
 <main>
-<a class="skip" href="#gift">去拆礼物</a>
 <section class="hero" id="scene" data-enter>
 <div class="land" aria-hidden="true"><div class="left"></div><div class="right"></div></div>
 <canvas id="magic" aria-hidden="true"></canvas>
 <div class="wrap">
+<a class="skip" href="#gift">去拆礼物</a>
 <header id="greeting">
 <div class="script" lang="en" aria-hidden="true">Merry Christmas</div>
 <h1><i></i><span id="words">祝猪猪鱼圣诞节快乐</span><i></i></h1>
@@ -33,21 +37,31 @@
 </button>
 <button id="pause" class="round" type="button" aria-label="暂停动画" title="暂停动画" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path class="paused" d="M8 5l11 7-11 7z"/><path class="running" d="M8 6v12M16 6v12"/></svg></button>
 </div>
-<button id="star" aria-label="点亮树顶星星，把圣诞树变成爱心" title="点亮星星" type="button"></button>
+<button id="pocket" aria-label="打开小猫的口袋" aria-haspopup="dialog" type="button">
+<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 12l-1 11c0 7 22 7 22 0l-1-11-4-6-6 5-6-5-4 6Z"/><path d="M5 16q11 9 22 0M12 13v1m8-1v1M14 16q2 2 4 0"/><path d="M16 25c-6-3 0-6 0-3 1-3 6 0 0 3Z" fill="currentColor" stroke="none"/></svg>小猫的口袋</button>
+<button id="star" aria-label="点亮树顶星星，切换粒子形状" title="点亮星星" type="button"></button>
 <button id="sprite" aria-label="打开四叶草小猫的信" type="button"><img src="kitty.webp" width="176" height="140" alt="抱着浅绿色四叶草的小白猫" draggable="false"></button>
+<div id="bubble" aria-hidden="true"></div>
+<div class="memory-hooks"></div>
 <div class="actions">
+<div class="main-actions">
+<button id="write" class="aside-action" aria-label="雪地写字"><svg viewBox="0 0 24 24"><path d="M3 21c4-1 5-3 8-2s6 1 10-1M6 16l1-4L17 2l4 4-10 10-5 1zM15 4l4 4"/></svg>雪地写字</button>
 <button id="gift" type="button">
 <svg viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.45" stroke-linejoin="round" stroke-linecap="round"><path d="M3 9h18v4H3zM5 13v8h14v-8m-7-4v12m0-12C11 4 7 1 5.6 4.1 4 7.7 9 9 12 9Zm0 0c1-5 5-8 6.4-4.9C20 7.7 15 9 12 9Z"/></svg>
 <span>拆开礼物</span>
 </button>
-<div id="hint" aria-live="polite">拖动旋转圣诞树，点星星看惊喜</div>
+<button id="wish" class="aside-action"><svg viewBox="0 0 24 24"><path d="m13 3 3 5 6 1-4 4 .7 6-5.7-2.5L8 19l1-6-4-4 6-1 2-5ZM2 14l2-2M2 20l4-4"/></svg>许个愿</button>
 </div>
+<div id="hint" aria-live="polite">拖动小树旋转，点树顶星星看惊喜</div>
+</div>
+<div id="intro"><p>我把一场雪，偷偷寄给了你。</p><button id="skipStory">跳过片头</button></div>
+<div id="outro" hidden><div class="last-wish"><p>猪猪鱼，其实我还有第五个愿望。</p><strong>希望明年的圣诞节，<br>我还可以给你准备惊喜。</strong></div><button id="again">回到圣诞树</button></div>
 </div>
 </section>
 </main>
 <dialog id="letter" aria-labelledby="salute">
 <article>
-<button class="close" aria-label="收起信件" type="button"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.8"><path d="M5 5l14 14m0-14L5 19"/></svg></button>
+<button class="close" aria-label="收起信件" type="button"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.8"><path d="M5 5l14 14M19 5 5 19"/></svg></button>
 <img src="clover.webp" width="410" height="328" alt="" class="postman" draggable="false">
 <div class="page">
 <div class="date">✦ &nbsp; 四叶草来信 &nbsp; ✦</div>
@@ -55,12 +69,46 @@
 <div class="wishes" role="group" aria-label="四片叶子，四个祝福">
 <button type="button" aria-pressed="true">快乐</button><button type="button" aria-pressed="false">幸运</button><button type="button" aria-pressed="false">好梦</button><button type="button" aria-pressed="false">陪伴</button>
 </div>
-<div id="note" aria-live="polite"><p>我和圣诞树约好了，<br>每隔七秒，它就会替我<br>悄悄为你亮一次灯。</p>
-<p>这样，你一抬头，就会想起<br>有人在很认真地祝你快乐。</p>
-<strong>圣诞快乐，岁岁有鱼！</strong></div>
-<button id="heart" type="button"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M12 21C8 17 2 13.3 2 7.8 2 2.3 9 .8 12 6c3-5.2 10-3.7 10 1.8C22 13.3 16 17 12 21Z"/></svg>收下这颗心</button>
+<div id="note" aria-live="polite"></div>
+<button id="heart" type="button"><svg viewBox="0 0 32 32"><use href="#leaf-mark"/></svg><span>点亮这片叶子</span></button>
+<div id="progress"></div>
 </div>
 </article>
 </dialog>
-<script src="music.js"></script><script src="night.js"></script>
+<svg width="0" height="0" aria-hidden="true" style="position:absolute"><defs>
+<path id="leaf-mark" d="M15.9 15C-1 4 14-4 16 3c6-7 16 3 0 12M17 16C28 0 36 13 29 16c7 5-2 16-12 0M16 17C32 28 19 36 16 29c-5 7-16-2 0-12M15 16C4 32-4 19 3 16c-7-5 2-16 12 0" fill="currentColor"/>
+</defs></svg>
+<dialog id="book" class="small-story" aria-labelledby="bookTitle">
+<button class="dismiss" aria-label="合上口袋">×</button>
+<div class="flourish">✧</div>
+<h2 id="bookTitle">小猫的口袋</h2>
+<nav>
+<button id="globe"><svg viewBox="0 0 24 24"><circle cx="12" cy="10" r="8.5"/><path d="M5 21h14l-2-4H7zm7-17v12m-4-7 4-4 4 4m-9 4 5-5 5 5"/></svg>摇一摇水晶球</button>
+<button id="photos"><svg viewBox="0 0 24 24"><path d="M3 3h18v18H3zM3 17h18M5 15l5-6 4 4 2-2 3 4"/><circle cx="16" cy="7" r="1"/></svg>挂一张照片</button>
+<button id="dates"><svg viewBox="0 0 24 24"><path d="M3 5h18v16H3zM3 10h18M8 3v4M16 3v4M8 15h2M14 15h2"/></svg>翻开冬日历</button>
+<button id="replay"><svg viewBox="0 0 24 24"><path d="M4 10a8.5 8.5 0 1 1 1 7M4 4v6h6"/><path d="m10 9 5 3-5 3z"/></svg>重看开场</button>
+<button id="secret"><svg viewBox="0 0 24 24"><path d="M3 6h18v14H3zM3 6l9 7 9-7m-6-3H9"/></svg><span>第五个愿望</span><small>0 / 4</small></button>
+</nav>
+</dialog>
+<dialog id="wishBox" class="small-story" aria-labelledby="wishTitle">
+<button class="dismiss" aria-label="关闭愿望">×</button>
+<div class="flourish">✦</div><h2 id="wishTitle">把心愿寄给星星</h2>
+<form id="wishForm"><textarea rows="3" id="wishText" aria-label="你的愿望" placeholder="希望这个冬天……" maxlength="100" required></textarea>
+<p id="wishPrivacy">只有这台设备上的这个浏览器能看到。</p>
+<div class="wish-buttons"><button id="forget" type="button" hidden>摘下星星</button><button class="red" type="submit">放飞心愿</button></div></form>
+</dialog>
+<dialog id="calendar" class="small-story" aria-labelledby="calendarTitle">
+<button class="dismiss" aria-label="合上冬日历">×</button>
+<div class="flourish">❉</div><h2 id="calendarTitle">小猫的冬日历</h2>
+<div class="days" aria-label="选择节日"><button>准备日</button><button>平安夜</button><button>圣诞节</button><button>跨年夜</button><button>元旦</button></div>
+<div id="dayPage" aria-live="polite"></div>
+<button class="red" id="visitDay">去看看</button>
+</dialog>
+<script src="music.js?v=2"></script>
+<script src="sky.js"></script>
+<script src="kitten.js"></script>
+<script src="snowdraw.js"></script>
+<script src="globe.js"></script>
+<script src="memories.js"></script>
+<script src="night.js?v=2"></script>
 </body></html>
