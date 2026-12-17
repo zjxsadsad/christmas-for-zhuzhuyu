@@ -505,11 +505,10 @@ function updateClock(){
  }
  if(form&&sa>1.04&&burstStep===0){burstStep=1;starburst(C-314*S,Y+256*S,56,gold,1.1)}
  if(form&&sa>1.53&&burstStep===1){burstStep=2;starburst(C+308*S,Y+214*S,65,shapeGlows[form],1.16)}
- if((magicDay===2||magicDay===3&&age>5||mode==='finale'&&age>4)&&T>nextFire){
+ if((magicDay===2||mode==='finale'&&age>4)&&T>nextFire){
   nextFire=T+1.6+rnd()*1.9;
   const dx=(rnd()>.5?.82:.18)+.11*(rnd()-.5);starburst(W*dx,H*(.22+rnd()*.32),85,null,min(1.34,W/610))
  }
- if(magicDay===3&&mode!=='finale'&&age<6)hint.textContent=age<5?'一起倒数　'+Math.ceil(5-age):'新年快乐，猪猪鱼！';
  if(messageUntil>0&&T>messageUntil&&mode!=='finale'){
   messageUntil=0;hint.textContent=found===15&&!endingSeen?'四片叶子都亮了，快看看第五个愿望':normalHint
  }
@@ -634,32 +633,19 @@ function showPhotos(){
  });render()
 }
 window.addEventListener('photoschange',showPhotos);
-const today=new Date(),day=today.getDate(),month=today.getMonth()+1;
-const dateMode=month===12?({24:1,25:2,31:3}[day]||0):month===1&&day===1?4:0;
-let selectedDay=dateMode;
-const dateLines=[
- [month===12&&day>=15&&day<=23?'Dec '+day:'Dec 15 – 23','小猫在打包礼物。它把一片雪花藏进信封，又担心一路上会融化。'],
- ['Dec 24','平安夜。小猫在树下放了一颗平安果。愿你惦念的人，今夜都安好。'],
- ['Dec 25','圣诞快乐！灯火亮起来了，今晚的烟花和星星都为你盛开。'],
- ['Dec 31','再数五秒，就把今年的小遗憾留给昨天。我们一起迎接新年。'],
- ['Jan 1','新年的第一场雪里，开出了第一朵花。愿今年的每一个清晨都有好消息。']
-];
-const dateTabs=Array.from(document.querySelectorAll('.days button'));
-function dateSelect(i){
- selectedDay=i;dateTabs.forEach((el,j)=>el.setAttribute('aria-pressed',String(i===j)));
- const [d,l]=dateLines[i];$('#dayPage').innerHTML='<strong>'+d+'</strong><p>'+l+'</p>';
-}
-dateTabs.forEach((b,i)=>b.onclick=()=>dateSelect(i));
-$('#dates').onclick=()=>{book.close();dateSelect(magicDay);calendar.showModal()};
 function visitDate(i){
- magicDay=i;nextFire=T;form=0;showMode(['idle','company','luck','idle','idle'][i]);
- if(i===0){let line=['给礼物系了第一个蝴蝶结。','偷偷尝了一块姜饼。','挑好了第一张贺卡。','抱回一大把松枝。','把星星擦得亮亮的。','往口袋里装了一点月光。','给你留了最大的草莓。','围好围巾，准备出门！','明天就能见到你了。'];speak(line[month===12&&day>=15&&day<=23?day-15:0],5)}
- say(['今天，小猫在为你准备礼物','平安果就放在树下啦','圣诞快乐，猪猪鱼！','一起倒数　5','新年快乐，愿好事慢慢发芽'][i],8.5);
- if(i===3&&paused)say('新年快乐，猪猪鱼！');
- if(i===2||i===3)window.chimes([72,76,79,84]);
+ magicDay=i;nextFire=T;form=fromForm=cycle=0;showMode(['idle','company','luck','idle','idle'][i]);
+ const d=new Date(),day=d.getDate();
+ if(i===0){const line=['给礼物系了第一个蝴蝶结。','偷偷尝了一块姜饼。','挑好了第一张贺卡。','抱回一大把松枝。','把星星擦得亮亮的。','往口袋里装了一点月光。','给你留了最大的草莓。','围好围巾，准备出门！','明天就能见到你了。'];speak(line[d.getMonth()===11&&day>=15&&day<=23?day-15:0],5)}
+ say(['今天，小猫在为你准备礼物','平安果就放在树下啦','圣诞快乐，猪猪鱼！','打开冬日历，和小猫一起等零点','新年快乐，愿好事慢慢发芽'][i],8.5);
  render()
 }
-$('#visitDay').onclick=()=>{calendar.close();visitDate(selectedDay)};
+const dateMode=window.winterNights.today();
+function openDates(){
+ if(mode==='finale')return;
+ if(book.open)book.close();endIntro();window.winterNights.calendar();
+}
+$('#dates').onclick=$('#winterKey').onclick=openDates;
 let press=0;
 function clearPress(){clearTimeout(press);press=0}
 cv.addEventListener('contextmenu',e=>e.preventDefault());
@@ -729,5 +715,10 @@ updateCount();resize();setPause(paused);
 if(!opening&&magicDay)visitDate(magicDay);
 if(found===15&&!endingSeen)say('小猫还藏了一个愿望，打开看看吧',7);
 window.addEventListener('resize',resize);document.fonts.ready.then(resize);
+window.winterNights.init({
+  visit:visitDate, canEnter:()=>!opening&&!block()&&mode!=='finale'&&!drag&&!catDrag,
+  resume:()=>{last=0;idleAt=T;if(magicDay===3&&window.winterNights.today()===4)visitDate(4);else render()},
+  skipIntro:endIntro
+});
 requestAnimationFrame(animate);
 })();

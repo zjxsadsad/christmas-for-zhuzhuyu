@@ -23,3 +23,13 @@
 无需安装依赖。将仓库作为静态站点发布，或在仓库目录运行 `python3 -m http.server 8000`，然后访问 `http://localhost:8000/`。直接从文件系统打开源码中的 HTML 时，一些浏览器会限制明信片导出。离线使用请打开打包好、内嵌全部素材的单文件版。
 
 画面使用 Canvas 2D 投影三维粒子，极光和飘雪实时绘制。音乐由 Web Audio 实时演奏，旋律改编自传统圣诞颂歌《We Wish You a Merry Christmas》。手写标题使用 Great Vibes 字体子集，许可见 [OFL.txt](OFL.txt)。雪村为生成式插画。四叶草小猫依据提供的原图修复、去除背景，并绘制了可活动的矢量版本。
+
+## 小猫的三个冬夜
+
+首页「冬日历」和「小猫的口袋」里均可选择日期。按设备当地时间，三个节日当天首次打开会进入当晚的场景。也可以直接分享对应链接。
+
+- [平安夜](https://zjxsadsad.github.io/christmas-for-zhuzhuyu/#eve)　点亮平安果里的小屋，放飞天灯。
+- [圣诞节](https://zjxsadsad.github.io/christmas-for-zhuzhuyu/#christmas)　摇响三声金铃，召来载着礼物的驯鹿雪橇。
+- [跨年夜](https://zjxsadsad.github.io/christmas-for-zhuzhuyu/#newyear)　打开珐琅怀表，提前体验五秒倒数。12 月 31 日会按本机时间倒数到午夜。跨年后轻点夜空可放烟花。
+
+三个夜晚都体验完，可以从冬日历领取一张 1200 × 1680 的 PNG 纪念卡。收藏进度保存在当前浏览器，纪念卡不读取私人照片或心愿。苹果灯和金铃使用为本项目生成的透明插画，怀表、雪橇、天灯和烟花由代码绘制。

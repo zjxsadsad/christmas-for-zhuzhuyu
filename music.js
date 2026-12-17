@@ -4,7 +4,7 @@
   'use strict';
   const button = document.querySelector('#music');
   const Audio = window.AudioContext || window.webkitAudioContext;
-  let ctx, room, master, music, effects, timer;
+  let ctx, room, master, music, effects, festive, timer;
   let armed = false, playing = false, muted = false, finale = false;
   let away = document.hidden, origin = 0, cursor = 0, saved = 0, foot = 1;
   const samples = new Map(), last = new Map();
@@ -34,7 +34,7 @@
     [41,53,57,60,64,72],[40,52,55,59,64,71],[38,50,57,60,65,69],[43,50,55,59,62,67]
   ];
   function arrange() {
-    const events = [];
+    const events = [], bars = [];
     let time = 0;
     function note(offset, type, n, level, pan, length) {
       events.push({ t: time + offset, type, n, level, pan, length });
@@ -43,6 +43,7 @@
       note(0, pass ? 'box' : 'felt', 67, .14, .02, 1.6);
       time += .60;
       tune.forEach((row, i) => {
+        bars.push({time, chord:harmony[i]});
         const beat = (pass ? .546 : .575) * (i === 15 ? 1.16 : i === 7 ? 1.045 : 1);
         const [root, fifth, third, top] = harmony[i];
         const celesta = (i >= 8) !== !!pass;
@@ -73,6 +74,7 @@
       });
       if (!pass) {
         interlude.forEach((ch,i) => {
+          bars.push({time, chord:ch});
           const beat = .62;
           note(0,'pad',ch[0],.079,-.06,2.83);
           note(.015,'felt',ch[0],.101,-.18,2.73);
@@ -84,7 +86,7 @@
         });
       }
     }
-    return { events: events.sort((a,b)=>a.t-b.t), length: time+1.45 };
+    return { events: events.sort((a,b)=>a.t-b.t), bars, length: time+1.45 };
   }
   const song = arrange();
 
@@ -94,11 +96,35 @@
     felt: [3.5, .008, [[1,.67,.91],[1.0014,.23,.80],[2.001,.23,.50],[3.005,.099,.28],[4.012,.049,.17],[5.022,.034,.10]]],
     box:  [3.0, .005, [[1,.77,.68],[1.003,.15,.62],[2.005,.095,.39],[3.94,.053,.24],[5.37,.023,.13]]],
     bell: [3.3, .007, [[1,.62,.85],[1.008,.19,.81],[2.72,.093,.4],[4.17,.034,.21]]],
-    pad:  [4.5, .27,  [[1,.51,4],[.997,.24,3.2],[1.002,.21,3.7],[2.006,.15,2.5],[3,.046,2]]]
+    pad:  [4.5, .27,  [[1,.51,4],[.997,.24,3.2],[1.002,.21,3.7],[2.006,.15,2.5],[3,.046,2]]],
+    bronze: [4.8,.009, [[.5,.27,1.56],[1,.48,1.28],[1.004,.17,1.06],[1.49,.10,.63],[2.006,.14,.72],[2.79,.066,.29],[4.1,.032,.16]]],
+    jingle: [.45,.003, [[1,.30,.102],[1.018,.23,.083],[1.71,.26,.064],[2.37,.20,.049],[3.82,.12,.055],[4.31,.064,.031]]],
+    clock: [.10,.001, [[.49,.31,.013],[1,.50,.016],[1.53,.28,.011],[2.24,.18,.008],[3.83,.09,.006]]]
   };
+  // A soft pressure wave, two bands of distant rumble and a few dying sparks.
+  function fireworkBuffer() {
+    const audio=ctx.createBuffer(1,Math.floor(1.65*rate),rate);
+    const data=audio.getChannelData(0);
+    let low=0, body=0, air=0, spark=0;
+    for (let i=0;i<data.length;i++) {
+      const t=i/rate, noise=Math.random()*2-1;
+      low+=.018*(noise-low); body+=.084*(noise-body); air+=.31*(noise-air);
+      if (t>.09 && Math.random()<.0023) spark=Math.random();
+      spark*=.989;
+      const thump=Math.sin(tau*(58*t+1.1*(1-Math.exp(-32*t))))*.35*Math.exp(-9*t);
+      const roll=(body-low)*1.7*Math.exp(-4.3*t)+low*2.3*Math.exp(-3*t);
+      data[i]=(thump+roll+(air-body)*spark*.53*Math.exp(-2.2*t))*Math.min(1,t/.009);
+    }
+    return audio;
+  }
   function sample(type, key) {
     const id = type + key;
     if (samples.has(id)) return samples.get(id);
+    if (type==='firework') {
+      const sound=fireworkBuffer();
+      samples.set(id,sound);
+      return sound;
+    }
     const noise = type === 'snow' || type === 'air';
     const [life, attack, partials] = noise ? [type==='snow' ? .32 : 1.08,0,[]] : voices[type];
     const audio = ctx.createBuffer(1,Math.ceil(life*rate),rate);
@@ -243,6 +269,7 @@
     tick(); timer=setInterval(tick,105);
   }
   function silence() {
+    stopFestive();
     halt(true);
     fade(effects,.012); last.clear();
     if (!ctx) return;
@@ -262,13 +289,27 @@
     document.addEventListener(name,gesture,{capture:true,passive:true});
   button.onclick = event => {
     if (!event.isTrusted || !armed || !Audio) return;
-    playing=!playing; muted=!playing; finale=false; saved=0;
+    playing=!playing; muted=!playing; restoreSong=false; finale=false; saved=0;
     if (!playing) { silence(); saved=0; }
     else { fade(effects); start(); }
     button.dataset.muted=muted ? 'yes' : '';
     button.setAttribute('aria-pressed',String(playing));
     button.title=playing ? '关闭音乐' : '播放音乐';
     button.setAttribute('aria-label',button.title);
+  };
+  // A separate sound control inside the full-screen holiday scenes.
+  // Unmuting effects does not opt a visitor into background music.
+  let restoreSong=false;
+  window.winterAudio={
+    get muted(){return muted},
+    toggle(){
+      if(!muted){restoreSong=playing;muted=true;silence();playing=false}
+      else{muted=false;playing=restoreSong;restoreSong=false;if(ready()&&playing)start()}
+      button.dataset.muted=muted?'yes':'';
+      button.setAttribute('aria-pressed',String(playing));
+      button.title=playing?'关闭音乐':'播放音乐';
+      button.setAttribute('aria-label',button.title);
+    }
   };
   function visibility(hidden) {
     away=hidden;
@@ -330,6 +371,102 @@
         ch.forEach((n,k)=>strike(effects,when+.050*k,'felt',n,k===0 ? .125 : .078,-.29+k*.113,j===2 ? 3.5 : 1.75));
       });
       [76,79,84].forEach((n,i)=>strike(effects,at+2.13+i*.206,'box',n,.080-i*.01,.29-i*.26,2.68));
+    }
+  };
+
+  // The visiting scenes have their own short reflections. Leaving one silences
+  // even its delayed notes without disturbing the carol or the letter sounds.
+  const recent = new Map();
+  function festiveBus() {
+    const gain=ctx.createGain(), tone=ctx.createBiquadFilter(), out=ctx.createGain();
+    tone.type='lowpass'; tone.frequency.value=4700; tone.Q.value=.46;
+    gain.connect(tone); tone.connect(out); out.connect(master);
+    for (const [seconds,level] of [[.049,.13],[.109,.069]]) {
+      const tap=ctx.createDelay(.15), bounce=ctx.createGain();
+      tap.delayTime.value=seconds; bounce.gain.value=level;
+      tone.connect(tap); tap.connect(bounce); bounce.connect(out);
+    }
+    return {gain,out,active:new Set()};
+  }
+  function stopFestive() {
+    recent.clear();
+    if (!festive) return;
+    const {out}=festive;
+    fade(festive,.038);
+    out.gain.setValueAtTime(1,ctx.currentTime);
+    out.gain.linearRampToValueAtTime(0,ctx.currentTime+.042);
+    setTimeout(()=>out.disconnect(),80);
+    festive=null;
+  }
+  function currentChord() {
+    if (timer!=null) {
+      const t=(ctx.currentTime-origin+song.length)%song.length;
+      for(let i=song.bars.length-1;i>=0;i--) {
+        if(song.bars[i].time<=t) return song.bars[i].chord;
+      }
+    }
+    return harmony[0];
+  }
+  const spacing = {light:.24,peace:1.4,bell:.095,sleigh:1.86,tick:.55,midnight:2.9,firework:.16};
+  window.festiveSound=(name,n=0)=>{
+    if (name==='stop') { stopFestive(); return; }
+    if (!Object.prototype.hasOwnProperty.call(spacing,name) || !ready()) return;
+    const at=ctx.currentTime+.012;
+    const count=Math.trunc(Number(n)) || 1;
+    const index=Math.max(1,Math.min(name==='tick' ? 5 : 3,count));
+    const id=(name==='bell' || name==='tick') ? name+index : name;
+    if (at-(recent.get(id) ?? -10)<spacing[name]) return;
+    recent.set(id,at);
+    if (!festive) festive=festiveBus();
+    const play=(offset,type,key,level,pan,duration)=>
+      strike(festive,at+offset,type,key,level,pan,duration);
+    const [root,bass,mid,top]=currentChord();
+    switch(name) {
+      case 'light':
+        play(0,'clock',65,.039,-.12,.09);
+        play(.009,'air',68,.058,.05,.65);
+        play(.037,'felt',mid,.079,-.19,1.48);
+        play(.129,'box',top+12,.042,.24,1.56);
+        break;
+      case 'peace':
+        play(0,'pad',root,.061,0,2.63);
+        [bass,mid,top,bass+12].forEach((key,i)=>
+          play(.082*i,'felt',key,.070-i*.006,-.28+i*.16,2.34));
+        play(.41,'bell',top+12,.039,.28,2.58);
+        break;
+      case 'bell': {
+        const key=[67,72,76][index-1], pan=(index-2)*.21;
+        play(0,'bronze',key,.101,pan,2.27);
+        play(.036,'jingle',key+12,.028,pan,.28);
+        break;
+      }
+      case 'sleigh':
+        // A pair of harness bells passes from left to right in uneven strides.
+        for (let i=0;i<8;i++) {
+          const u=i/7, pan=1.56*u-.78, level=.025+.032*Math.sin(Math.PI*u);
+          const pitch=[83,86,88,84][i%4]-.75*u;
+          play(.056+i*.23,'jingle',pitch,level,pan,.36);
+          play(.133+i*.23+(i%2)*.016,'jingle',pitch+4.2,level*.62,pan,.31);
+        }
+        break;
+      case 'tick': {
+        const side=index%2 ? -1 : 1;
+        play(0,'clock',81+side*2,.072+(5-index)*.004,side*.14,.096);
+        play(.027,'clock',67+side,.027,side*.10,.068);
+        break;
+      }
+      case 'midnight':
+        play(0,'bronze',55,.112,-.19,4.28);
+        play(.059,'pad',36,.078,0,3.85);
+        [48,55,64,67,72].forEach((key,i)=>
+          play(.115+i*.066,'felt',key,.073-i*.005,-.28+i*.14,2.88));
+        play(.94,'bronze',60,.092,.18,3.82);
+        play(1.34,'box',76,.049,-.22,2.32);
+        play(1.57,'bell',79,.034,.26,2.15);
+        break;
+      case 'firework':
+        play(.082,'firework',58+Math.random()*4,.111,Math.random()*.94-.47,1.72);
+        break;
     }
   };
 })();
